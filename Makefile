@@ -17,7 +17,7 @@ GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v
 ENV_FILE = deploy/variants/$(VARIANT).env
 COMPOSE_FILES = deploy/docker-compose.yml $(foreach o,$(OVERLAYS),deploy/docker-compose.$(o).yml)
 COMPOSE = docker compose --env-file $(ENV_FILE) $(foreach f,$(COMPOSE_FILES),-f $(f))
-CHECK = go run ./checks/cmd/check -variant $(VARIANT)
+CHECK = go run ./checks/cmd/check -variant $(VARIANT) $(CHECK_ENDPOINT_ARGS)
 
 envvar = $(shell sed -n 's/^$(1)=//p' $(ENV_FILE))
 empty :=

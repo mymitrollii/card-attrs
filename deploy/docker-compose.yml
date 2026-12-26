@@ -5,14 +5,14 @@ name: card-attrs
 services:
   kafka:
     image: apache/kafka:3.8.0
-    ports: ["127.0.0.1:9092:19092"]
+    ports: ["127.0.0.1:${KAFKA_HOST_PORT:-9092}:19092"]
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       # INTERNAL для app внутри compose (kafka:9092), EXTERNAL для проверок снаружи (localhost:9092)
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:19092,CONTROLLER://0.0.0.0:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:${KAFKA_HOST_PORT:-9092}
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -88,7 +88,7 @@ services:
     # Файл создаёт make bootstrap до up: иначе Docker на Linux создаст на его месте каталог.
     volumes:
       - ./data/bootstrap.jsonl:/data/bootstrap.jsonl:ro
-    ports: ["127.0.0.1:8080:8080"]
+    ports: ["127.0.0.1:${APP_HOST_PORT:-8080}:8080"]
     # В distroless нет curl, пробник свой. start_period покрывает 60 секунд загрузки датасета.
     healthcheck:
       test: ["CMD", "/app/healthcheck", "http://localhost:8080/health"]

@@ -1,4 +1,4 @@
 # Дополнение для make corecheck: gRPC ядра на localhost:9090, поднимается только core.
 services:
   core:
-    ports: ["127.0.0.1:9090:9090"]
+    ports: ["127.0.0.1:${CORECHECK_HOST_PORT:-9090}:9090"]
