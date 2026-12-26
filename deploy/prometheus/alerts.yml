@@ -1,0 +1,15 @@
+groups:
+  - name: card-attrs
+    rules:
+      - alert: DeadLetterGrowth
+        expr: increase(consumer_dlq_total[5m]) > 0
+      - alert: ConsumerLagPersistent
+        expr: sum(consumer_lag) > 0
+        for: 60s
+      - alert: BrokerRetriesPersistent
+        expr: increase(consumer_retries_total[1m]) > 0
+        for: 1m
+      - alert: SnapshotTooOld
+        expr: snapshot_age_seconds > 10
+      - alert: DatasetFootprintExceeded
+        expr: dataset_bytes_per_row > 64

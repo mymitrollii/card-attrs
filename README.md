@@ -126,3 +126,11 @@ make help           # остальные цели
 - [ADR-0004. Параметры варианта 2](docs/adr/0004-case-variant-2.md)
 - [Чек-лист совместимости](docs/compatibility-checklist.md)
 - [Оценка 2.4](docs/estimate-2.4.md)
+
+## Наблюдаемость этапа 3
+
+Для варианта 2: `make up-observability VARIANT=2`. Prometheus доступен на 127.0.0.1:9090, Grafana на 127.0.0.1:3000. Дашборд загружается автоматически. Только шлюз публикует /metrics. Гистограмма event_freshness_seconds измеряет время от occurred_at до подтверждённого применения. Разрешение исходной метки времени около секунды.
+
+Правила и основания порогов: [ADR-0005](docs/adr/0005-observability-alerts.md).
+
+Разбор двух сбоев: [docs/incidents.md](docs/incidents.md). [Оценка 2.5](docs/estimate-2.5.md).

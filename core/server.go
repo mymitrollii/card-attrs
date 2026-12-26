@@ -13,6 +13,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -412,8 +413,7 @@ func writeFileSync(path string, data []byte) error {
 	return os.Rename(path+".tmp", path)
 }
 
-// WriteSnapshot пишет версию под мьютексом: запись параллельно с Apply
-// двойнику не нужна.
+// WriteSnapshot сохраняет данные и позиции чтения одной версией.
 func (d *server) WriteSnapshot(_ context.Context, req *corev1.WriteSnapshotRequest) (*corev1.WriteSnapshotResponse, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -479,6 +479,17 @@ func (d *server) WriteSnapshot(_ context.Context, req *corev1.WriteSnapshotReque
 	if err := writeFileSync(filepath.Join(vdir, manifestName), body); err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
+	if runtime.GOOS != "windows" {
+		for _, path := range []string{vdir, d.dir} {
+			dir, err := os.Open(path)
+			if err != nil {
+				return nil, status.Error(codes.Internal, err.Error())
+			}
+			if err := errors.Join(dir.Sync(), dir.Close()); err != nil {
+				return nil, status.Error(codes.Internal, err.Error())
+			}
+		}
+	}
 	d.prune(version)
 
 	rebased := len(d.overlay) > 0
@@ -500,7 +511,29 @@ func (d *server) prune(current int64) {
 	if err != nil {
 		return
 	}
-	kept := committed[:min(d.keep, len(committed))]
+	kept := make([]int64, 0, d.keep+1)
+	var rollback int64
+	for _, version := range committed {
+		path := filepath.Join(d.dir, strconv.FormatInt(version, 10), manifestName)
+		data, err := os.ReadFile(path)
+		var m manifest
+		if err != nil || json.Unmarshal(data, &m) != nil {
+			continue
+		}
+		if m.SchemaHash == d.hash {
+			if len(kept) < d.keep {
+				kept = append(kept, version)
+			}
+			continue
+		}
+		created, err := time.Parse(time.RFC3339, m.CreatedAt)
+		if rollback == 0 && err == nil && time.Since(created) <= 24*time.Hour {
+			rollback = version
+		}
+	}
+	if rollback != 0 {
+		kept = append(kept, rollback)
+	}
 	for _, v := range all {
 		if v < current && !slices.Contains(kept, v) {
 			os.RemoveAll(filepath.Join(d.dir, strconv.FormatInt(v, 10)))

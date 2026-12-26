@@ -245,6 +245,11 @@ func (c *Consumer) applyBatch(ctx context.Context, batch []fetched, next map[int
 	}
 	for i, ev := range events {
 		res, m := resp.Results[i], msgs[i]
+		if res == apply.Applied {
+			if observer, ok := c.m.(interface{ ObserveEventFreshness(time.Duration) }); ok {
+				observer.ObserveEventFreshness(time.Since(ev.OccurredAt))
+			}
+		}
 		if res == apply.Applied && !ev.Deleted {
 			c.m.ObserveNormalized(rows[i].Cells)
 		}

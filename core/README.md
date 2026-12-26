@@ -9,3 +9,5 @@
 - make core-test
 - make corecheck-stage2 VARIANT=2
 - make check-stage2 VARIANT=2
+
+На этапе 3 снимок прежней схемы сохраняется отдельно на срок до 24 часов в пределах планового retention Kafka. При одной схеме остаются две версии. Откат и случай с одними чужими версиями проверяет TestSnapshotRollbackAcrossSchemas.

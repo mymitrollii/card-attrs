@@ -31,6 +31,7 @@ type Registry struct {
 
 	NormalizeCells *prometheus.CounterVec
 
+	EventFreshness  prometheus.Histogram
 	ConsumerEvents  *prometheus.CounterVec
 	ConsumerDLQs    *prometheus.CounterVec
 	ConsumerRetries *prometheus.CounterVec
@@ -71,6 +72,10 @@ func New(topic string, stats StatsFunc) *Registry {
 		NormalizeCells: f.NewCounterVec(prometheus.CounterOpts{
 			Name: "normalize_cells_total", Help: "Cells produced by the normalization pipeline by key and status.",
 		}, []string{"key", "status"}),
+		EventFreshness: f.NewHistogram(prometheus.HistogramOpts{
+			Name: "event_freshness_seconds", Help: "Time from occurred_at to successful application; source timestamps have one-second resolution.",
+			Buckets: []float64{1, 2, 3, 5, 10, 30, 60},
+		}),
 		ConsumerEvents: f.NewCounterVec(prometheus.CounterOpts{
 			Name: "consumer_events_total", Help: "Consumed messages by topic and result: applied, duplicate, stale, error.",
 		}, []string{"topic", "result"}),
@@ -198,4 +203,8 @@ func (r *Registry) SetLag(topic string, partition int, lag int64) {
 func (r *Registry) SetSnapshot(version int64, at time.Time) {
 	r.SnapshotVersion.Set(float64(version))
 	r.snapshotAt.Store(at.UnixNano())
+}
+
+func (r *Registry) ObserveEventFreshness(d time.Duration) {
+	r.EventFreshness.Observe(max(0, d.Seconds()))
 }
