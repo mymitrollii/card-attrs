@@ -2,8 +2,9 @@ package main
 
 import (
 	"context"
-	corev1 "example.com/card-attrs/proto/core/v1"
 	"testing"
+
+	corev1 "example.com/card-attrs/proto/core/v1"
 )
 
 func TestSnapshotRollbackAcrossSchemas(t *testing.T) {

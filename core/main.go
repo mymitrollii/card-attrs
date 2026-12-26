@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net"
 	"os"
@@ -8,8 +9,9 @@ import (
 	"strconv"
 	"syscall"
 
-	corev1 "example.com/card-attrs/proto/core/v1"
 	"google.golang.org/grpc"
+
+	corev1 "example.com/card-attrs/proto/core/v1"
 )
 
 func setting(name, fallback string) string {
@@ -32,7 +34,8 @@ func main() {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		log.Fatal(err)
 	}
-	listener, err := net.Listen("tcp", setting("CORE_LISTEN", ":9090"))
+	var listenConfig net.ListenConfig
+	listener, err := listenConfig.Listen(context.Background(), "tcp", setting("CORE_LISTEN", ":9090"))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -40,9 +43,10 @@ func main() {
 	corev1.RegisterCoreServer(grpcServer, newServer(dir, positive("PARTITIONS", "8"), positive("SNAPSHOT_KEEP", "2")))
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM, os.Interrupt)
-	defer signal.Stop(stop)
 	go func() { <-stop; grpcServer.GracefulStop() }()
-	if err := grpcServer.Serve(listener); err != nil {
+	err = grpcServer.Serve(listener)
+	signal.Stop(stop)
+	if err != nil {
 		log.Fatal(err)
 	}
 }

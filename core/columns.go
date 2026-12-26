@@ -1,8 +1,9 @@
 package main
 
 import (
-	corev1 "example.com/card-attrs/proto/core/v1"
 	"slices"
+
+	corev1 "example.com/card-attrs/proto/core/v1"
 )
 
 type column struct {

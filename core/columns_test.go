@@ -1,8 +1,9 @@
 package main
 
 import (
-	corev1 "example.com/card-attrs/proto/core/v1"
 	"testing"
+
+	corev1 "example.com/card-attrs/proto/core/v1"
 )
 
 func TestPackedBase(t *testing.T) {
